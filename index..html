@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="favicon.ico" />
+    <title>justTalk</title>
+
+    <style>
+      :root {
+        --primary-color: rgb(25, 135, 84);
+        --user-msg-bg: #e0f7ea;
+        --bot-msg-bg: #f1f0f0;
+        --body-bg: #ffffff;
+        --text-color: #333;
+        --font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      html:has(#dark-toggle:checked) {
+        --body-bg: #111;
+        --text-color: #eee;
+        --user-msg-bg: #0f4030;
+        --bot-msg-bg: #222;
+        --primary-color: rgb(0, 190, 120);
+      }
+
+      * {
+        transition: background-color 0.25s ease, color 0.25s ease;
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-family);
+        background-color: var(--body-bg);
+        color: var(--text-color);
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow-y: scroll;
+      }
+
+      /* NAVBAR */
+      .mode-toggle {
+        display: flex;
+        align-items: center;
+        position: sticky;
+        top: 0;
+        z-index: 999;
+        gap: 10px;
+        padding: 10px;
+        background: var(--body-bg);
+        border-bottom: 1px solid #444;
+      }
+
+      #dark-toggle {
+        display: none;
+      }
+
+      .toggle-switch {
+        width: 55px;
+        height: 28px;
+        background: #ccc;
+        border-radius: 20px;
+        position: relative;
+        cursor: pointer;
+      }
+
+      .toggle-circle {
+        width: 24px;
+        height: 24px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        transition: 0.25s ease;
+      }
+
+      #dark-toggle:checked + .toggle-switch .toggle-circle {
+        left: 29px;
+      }
+
+      .icon {
+        font-size: 20px;
+      }
+
+      .moon {
+        color: yellow;
+      }
+
+      .signup-btn {
+        margin-left: auto;
+        padding: 8px 16px;
+        border-radius: 10px;
+        background: var(--primary-color);
+        color: white;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+      }
+
+      .signup-btn:hover {
+        opacity: 0.85;
+      }
+
+      .app-container {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        max-width: 600px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 10px;
+        padding-bottom: 80px;
+      }
+
+      .messages-container {
+        flex: 1;
+        padding-right: 5px;
+      }
+
+      .chat-message-user,
+      .chat-message-robot {
+        display: flex;
+        align-items: flex-start;
+        margin: 8px 0;
+        width: 100%;
+      }
+
+      .chat-message-user {
+        justify-content: flex-end;
+      }
+
+      .chat-message-user .chat-message-text {
+        background-color: var(--user-msg-bg);
+        border-top-right-radius: 0;
+        border-radius: 15px;
+      }
+
+      .chat-message-robot .chat-message-text {
+        background-color: var(--bot-msg-bg);
+        border-top-left-radius: 0;
+        border-radius: 15px;
+      }
+
+      .chat-message-text {
+        padding: 12px 16px;
+        max-width: 80%;
+        word-wrap: break-word;
+        font-size: 1rem;
+      }
+
+      .profile {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+
+      .flex-input {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        background-color: var(--body-bg);
+        border-top: 1px solid #444;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .input-wrapper {
+        width: 100%;
+        max-width: 600px;
+        display: flex;
+      }
+
+      .input-field {
+        flex: 1;
+        padding: 12px 15px;
+        border: 1px solid #555;
+        background: var(--bot-msg-bg);
+        color: var(--text-color);
+        border-radius: 20px;
+        font-size: 1rem;
+        outline: none;
+      }
+
+      .send-button {
+        background-color: var(--primary-color);
+        color: white;
+        padding: 12px 20px;
+        margin-left: 8px;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: 0.2s;
+      }
+
+      .send-button:hover {
+        opacity: 0.8;
+      }
+
+      .copyright {
+        text-align: center;
+        margin-top: 8px;
+        font-size: 0.8rem;
+        color: #777;
+      }
+
+      /* Telegram Icon */
+      .telegram-link {
+        display: flex;
+        align-items: center;
+        margin-left: 10px;
+        cursor: pointer;
+      }
+
+      .telegram-link img {
+        width: 32px;
+        height: 32px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="js-container"></div>
+
+    <!-- React -->
+    <script src="https://unpkg.com/supersimpledev/react.js"></script>
+    <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+    <script src="https://unpkg.com/supersimpledev/babel.js"></script>
+
+    <!-- MAIN APP -->
+    <script type="text/babel">
+      async function getAIResponse(userMessage) {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: userMessage })
+        });
+        const data = await response.json();
+        return data.reply;
+      }
+
+      function Chatinput({ chatMessages, setChatMessages }) {
+        const [inputText, setInputText] = React.useState("");
+
+        async function sendMessage() {
+          if (!inputText.trim()) return;
+          const newChat = [
+            ...chatMessages,
+            { message: inputText, sender: "user", id: crypto.randomUUID() }
+          ];
+          setChatMessages(newChat);
+          const userMessage = inputText;
+          setInputText("");
+
+          const aiResponse = await getAIResponse(userMessage);
+
+          setChatMessages([
+            ...newChat,
+            { message: aiResponse, sender: "robot", id: crypto.randomUUID() }
+          ]);
+        }
+
+        return (
+          <div className="flex-input">
+            <div className="input-wrapper">
+              <input
+                type="text"
+                placeholder="Send a message..."
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+                className="input-field"
+              />
+              <button onClick={sendMessage} className="send-button">
+                Send
+              </button>
+            </div>
+            <p className="copyright">&copy; Mersen from codeOrbit 2025</p>
+          </div>
+        );
+      }
+
+      function ChatMessage({ message, sender }) {
+        return (
+          <div
+            className={
+              sender === "user" ? "chat-message-user" : "chat-message-robot"
+            }
+          >
+            {sender === "robot" && (
+            <img src="robot.png" className="profile" alt="bot" />
+            )}
+            <div className="chat-message-text">{message}</div>
+            {sender === "user" && (
+              <img src="user.png" className="profile" alt="user" />
+            )}
+          </div>
+        );
+      }
+
+      function ChatMessages({ chatMessages }) {
+        const bottomRef = React.useRef(null);
+
+        React.useEffect(() => {
+          bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+        }, [chatMessages]);
+
+        return (
+          <div className="messages-container">
+            {chatMessages.map((msg) => (
+              <ChatMessage key={msg.id} {...msg} />
+            ))}
+            <div ref={bottomRef} />
+          </div>
+        );
+      }
+
+      function App() {
+        const [chatMessages, setChatMessages] = React.useState([]);
+        const [isDark, setIsDark] = React.useState(false);
+
+        return (
+          <div className="app-container">
+            <div className="mode-toggle">
+              <input
+                type="checkbox"
+                id="dark-toggle"
+                onChange={() => setIsDark(!isDark)}
+              />
+              <label htmlFor="dark-toggle" className="toggle-switch">
+                <div className="toggle-circle"></div>
+              </label>
+              <span className="icon moon">🌙</span>
+
+              <img
+                src={isDark ? "mersen-logo-white.png" : "mersen-logo-dark.png"}
+                width="200"
+                alt="logo"
+              />
+
+              <a
+                href="https://t.me/Mersenchat"
+                target="_blank"
+                className="telegram-link"
+              >
+                <img src="telegram-icon.png" alt="Telegram" />
+              </a>
+
+              <button className="signup-btn">
+                Sign Up
+              </button>
+            </div>
+
+            <ChatMessages chatMessages={chatMessages} />
+            <Chatinput
+              chatMessages={chatMessages}
+              setChatMessages={setChatMessages}
+            />
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.querySelector(".js-container")).render(
+        <App />
+      );
+    </script>
+  </body>
+</html>
